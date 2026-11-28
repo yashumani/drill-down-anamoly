@@ -13,7 +13,7 @@ export const palettes = [
   { id: 'slate', label: 'Ink', group: 'Editorial', description: 'Dark presentation room with aqua and amber accents.', swatches: ['#171717', '#5BC7C1', '#F7BB3D'] },
   { id: 'warm', label: 'Clay', group: 'Editorial', description: 'Warm clay, coral, and gold for management reviews.', swatches: ['#F2CFB1', '#DC5B51', '#F7BB3D'] },
   { id: 'light', label: 'Mint', group: 'Editorial', description: 'Fresh mint surfaces with lime and aqua highlights.', swatches: ['#DFF2E8', '#B9F126', '#5BC7C1'] },
-  { id: 'verizon', label: 'Verizon', group: 'Brand-inspired', description: 'Crisp white, black, and high-impact red.', swatches: ['#FFFFFF', '#000000', '#EE0000'] },
+  { id: 'telecom', label: 'Telecom', group: 'Brand-inspired', description: 'Crisp white, black, and high-impact red.', swatches: ['#FFFFFF', '#000000', '#EE0000'] },
   { id: 'att', label: 'AT&T', group: 'Brand-inspired', description: 'Clean white, network blue, and deep navy.', swatches: ['#FFFFFF', '#009FDB', '#0057B8'] },
   { id: 'tmobile', label: 'T-Mobile', group: 'Brand-inspired', description: 'Bold magenta, black, and soft white.', swatches: ['#F5F0F4', '#E20074', '#111111'] },
   { id: 'nvidia', label: 'NVIDIA', group: 'Brand-inspired', description: 'Technical black with vivid green signals.', swatches: ['#111111', '#76B900', '#F5F5F5'] },

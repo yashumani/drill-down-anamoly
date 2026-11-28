@@ -35,11 +35,11 @@ Other reusable domains, only where appropriate:
 
 Flow amounts may be summed over disjoint populations and non-overlapping periods, subject to eliminations. Snapshot balances must not be summed over dates. Ratios, growth rates and averages are non-additive and should generally be recomputed from compatible components. Store actual period boundaries rather than assuming the same fiscal year-end across companies. Preserve zero, missing, not-applicable and suppressed values as distinct states.
 
-## 1. Telecom: Verizon reference
+## 1. Telecom: large US telecom reference
 
 **Initial fixture sector.**
 
-Source: [Verizon 2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/732712/000073271226000015/a2025_aronform10-k.pdf), year ended December 31, 2025; printed pages 27–29.
+Source: [Large US telecom 2025 Form 10-K (SEC EDGAR, public filing)](https://www.sec.gov/Archives/edgar/data/732712/000073271226000015/a2025_aronform10-k.pdf), year ended December 31, 2025; printed pages 27–29.
 
 ### What the public report establishes
 
@@ -50,7 +50,7 @@ The report separates service, equipment and other revenues; connection and accou
 - connection_events: one activation, disconnection or adjustment per connection and timestamp; counts
 - connection_snapshot: one connection per month-end; account, segment, plan and geography
 - account_month: one account-month; eligible service revenue in USD and account exposure
-- Optional network_service_day: invented site-day availability, outages and traffic; this is additional synthetic operational scope, not Verizon-disclosed transaction data
+- Optional network_service_day: invented site-day availability, outages and traffic; this is additional synthetic operational scope, not company-disclosed transaction data
 
 Events and eligible revenue are additive; closing counts are not additive across time. ARPA and churn need explicit exposure weighting and monthly versus annual normalization. Define precisely which revenue categories are eligible; do not use all wireless revenue indiscriminately.
 
