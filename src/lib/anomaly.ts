@@ -245,7 +245,7 @@ function scoreDimension(
     + 0.18 * concentration
     + 0.1 * supportQuality
   ) * cardinalityPenalty;
-  const topCategory = categories.find((category) => category.count >= minimumSupport) ?? categories[0] ?? null;
+  const topCategory = categories.find((category) => category.count >= minimumSupport) ?? null;
 
   return {
     dimension,
@@ -359,6 +359,7 @@ export function investigate(
   if (aggregationMethod === 'period_end' && population.populationDate) warnings.push(`Period-end attribution uses records at ${population.populationDate.slice(0, 10)}.`);
   if (excludedMeasureRows > 0) warnings.push(`${excludedMeasureRows.toLocaleString()} rows were excluded because the selected measure${expectedKey ? ' or comparison' : ''} was missing or not numeric, or because they were outside the selected period-end population.`);
   if (!prepared.length) warnings.push('No valid measure rows remain in the current scope.');
+  if (prepared.length === 1) warnings.push('One valid row is insufficient to assess row-level variation.');
   if (aggregate.expected === 0 && prepared.length) warnings.push('The comparison total is zero, so percentage variance is not available.');
 
   const dimensionScores = prepared.length
@@ -397,13 +398,13 @@ export function investigate(
     businessImpact,
     impactDirection: impactDirection(businessImpact),
     variancePct: aggregate.expected === 0 ? null : aggregate.variance / Math.abs(aggregate.expected),
-    anomalyScore: prepared.length ? Math.abs(mean(residuals)) / Math.max(scale, 1e-9) : 0,
+    anomalyScore: prepared.length > 1 ? Math.abs(mean(residuals)) / Math.max(scale, 1e-9) : 0,
     residualScale: scale,
     baselineMethod: expectedKey ? 'target' : 'robust-median',
     metricPolarity,
     aggregationMethod,
     attributionBasis: attributionBasis(aggregationMethod),
-    attributionReconciles: aggregationMethod !== 'period_end' || !population.periodEndFallback,
+    attributionReconciles: prepared.length > 0 && (aggregationMethod !== 'period_end' || !population.periodEndFallback),
     attributionPopulationDate: population.populationDate,
     dimensionsScanned: dimensionScores.length,
     dimensionScores,

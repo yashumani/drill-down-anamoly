@@ -122,14 +122,18 @@ export function GuidedExperience({
   const [slide, setSlide] = useState<GuidedSlideId>('source');
   const option = useMemo(() => chartOption(timeSeries), [timeSeries]);
   const current = timeSeries?.currentPeriod;
-  const topDriver = result.dimensionScores[0]?.topCategory ? result.dimensionScores[0] : null;
+  const supportedDrivers = result.dimensionScores.filter((item) => item.topCategory);
+  const topDriver = supportedDrivers[0];
   const runRateImpact = timeSeries?.runRate?.projectedBusinessImpact;
   const baseImpact = current?.businessImpact ?? result.businessImpact;
   const displayedImpact = question === 'pace' && runRateImpact !== undefined ? runRateImpact : baseImpact;
   const impactDirection = displayedImpact < 0 ? 'unfavorable' : displayedImpact > 0 ? 'favorable' : 'neutral';
   const actual = current?.actual ?? result.actual;
   const expected = current?.expected ?? result.expected;
-  const variancePct = current?.variancePct ?? result.variancePct;
+  const variancePct = current ? current.variancePct : result.variancePct;
+  const variance = current?.variance ?? result.variance;
+  const period = current?.label ?? 'Selected scope';
+  const driverWindow = timeSeries ? windowLabel(timeWindow) : 'Selected scope';
   const analysisHealth = timeSeries?.modelHealth.score ?? 70;
   const trustScore = Math.round(Math.min(dataQuality.overallScore, analysisHealth));
   const selectedQuestion = questions.find((item) => item.id === question) ?? questions[0];
@@ -143,9 +147,9 @@ export function GuidedExperience({
         ? `${humanize(topDriver.dimension)} → ${topDriver.topCategory.value} is the clearest concentration of the result.`
         : `The current result is ${compact(Math.abs(baseImpact))} ${baseImpact < 0 ? 'unfavorable' : baseImpact > 0 ? 'favorable' : 'neutral'}.`;
 
-  const whatChanged = `${humanize(actualKey)} is ${compact(actual)} versus ${compact(expected)} ${expectedKey ? `for ${humanize(expectedKey)}` : 'for the rolling historical benchmark'}. Raw variance is ${percent(variancePct)} ${result.variance < 0 ? 'below' : result.variance > 0 ? 'above' : 'at'} expectation.`;
+  const whatChanged = `${humanize(actualKey)} is ${compact(actual)} versus ${compact(expected)} ${expectedKey ? `for ${humanize(expectedKey)}` : 'for the rolling historical benchmark'}. ${variancePct === null ? 'Percentage variance is unavailable.' : `Raw variance is ${percent(variancePct)} ${variance < 0 ? 'below' : variance > 0 ? 'above' : 'at'} expectation.`}`;
   const whereItLives = topDriver?.topCategory
-    ? `${humanize(topDriver.dimension)} = ${topDriver.topCategory.value} has ${compact(Math.abs(topDriver.topCategory.businessImpact))} ${topDriver.topCategory.impactDirection} impact and represents ${(topDriver.topCategory.support * 100).toFixed(1)}% of valid rows.`
+    ? `${driverWindow} · ${humanize(topDriver.dimension)} = ${topDriver.topCategory.value} has ${compact(Math.abs(topDriver.topCategory.businessImpact))} ${topDriver.topCategory.impactDirection} impact and represents ${(topDriver.topCategory.support * 100).toFixed(1)}% of valid rows.`
     : 'No stable single-factor concentration passed the current support threshold. Review measure selection and data readiness before drawing a conclusion.';
   const trendText = timeSeries
     ? `${timeSeries.trend.description} The time analysis uses ${timeSeries.allPoints.length} periods and has an analysis-health score of ${timeSeries.modelHealth.score.toFixed(0)}/100.`
@@ -224,7 +228,7 @@ export function GuidedExperience({
   const answerSlide = <section className="deck-page deck-answer-page" aria-labelledby="deck-answer-title">
     <div className="deck-answer-hero">
       <div><span className="deck-kicker">03 · DETECT</span><h2 id="deck-answer-title">{headline}</h2><p>{selectedQuestion.description}</p></div>
-      <div className={`deck-one-number ${impactDirection}`}><span>{question === 'pace' && timeSeries?.runRate ? 'Projected impact' : 'Business impact'}</span><strong>{displayedImpact >= 0 ? '+' : '-'}{compact(Math.abs(displayedImpact))}</strong><small>{impactDirection} · {windowLabel(timeWindow)}</small></div>
+      <div className={`deck-one-number ${impactDirection}`}><span>{question === 'pace' && timeSeries?.runRate ? 'Projected impact' : 'Business impact'}</span><strong>{displayedImpact >= 0 ? '+' : '-'}{compact(Math.abs(displayedImpact))}</strong><small>{impactDirection} · {question === 'pace' && timeSeries?.runRate ? 'Month end' : period}</small></div>
     </div>
     <div className="deck-answer-body">
       <div className="deck-answer-cards">
@@ -239,9 +243,9 @@ export function GuidedExperience({
   </section>;
 
   const driversSlide = <section className="deck-page deck-drivers-page" aria-labelledby="deck-drivers-title">
-    <div className="deck-copy"><span className="deck-kicker">04 · EXPLAIN</span><h2 id="deck-drivers-title">Start with the strongest supported drivers.</h2><p>Each item comes from the same time-aligned scan. Open Advanced Analysis only when you need category-level evidence or hierarchy detail.</p></div>
+    <div className="deck-copy"><span className="deck-kicker">04 · EXPLAIN</span><h2 id="deck-drivers-title">Start with the strongest supported drivers.</h2><p>{driverWindow} · {result.validRowCount.toLocaleString()} valid rows. Each factor groups the same rows, so its impact overlaps with other factors.</p></div>
     <div className="deck-driver-layout">
-      <div className="deck-driver-list">{result.dimensionScores.slice(0, 6).map((driver, index) => <button type="button" key={driver.dimension} onClick={() => onOpenAdvanced(driver.dimension)}>
+      <div className="deck-driver-list">{!supportedDrivers.length && <p>No category met the minimum support threshold. Broaden the scope to compare more rows.</p>}{supportedDrivers.slice(0, 6).map((driver, index) => <button type="button" key={driver.dimension} onClick={() => onOpenAdvanced(driver.dimension)}>
         <span>{String(index + 1).padStart(2, '0')}</span><div><strong>{humanize(driver.dimension)}</strong><b>{driver.topCategory?.value ?? 'No stable category'}</b><small>{driver.topCategory ? `${compact(Math.abs(driver.topCategory.businessImpact))} ${driver.topCategory.impactDirection} · ${(driver.topCategory.support * 100).toFixed(1)}% support` : 'Open advanced evidence for details'}</small></div><em>{driver.score.toFixed(0)}</em>
       </button>)}</div>
       <aside className="deck-driver-summary">

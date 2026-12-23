@@ -41,7 +41,7 @@ import { OpenWebShell } from './components/OpenWebShell';
 import { AdvancedJourneyNav, AdvancedStageFooter } from './components/AdvancedJourneyNav';
 import type { AdvancedStage } from './components/AdvancedJourneyNav';
 import type { ChatAction } from './lib/chatEngine';
-import type { DataRow, DimensionScore, MetricPolarity, Predicate } from './types';
+import type { DataRow, DimensionScore, InvestigationResult, MetricPolarity, Predicate } from './types';
 
 const format = (value: number) => Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(value);
 const humanize = (value: string) => value.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -149,9 +149,11 @@ export default function AppShell() {
     externalContext,
   }), [result, predicates, metricDefinition, qualityReport, timeSeries, datasetSession, externalContext]);
   const selectedScore = result.dimensionScores.find((dimension) => dimension.dimension === selectedDimension) ?? result.dimensionScores[0] ?? null;
-  const topDriver = result.dimensionScores[0] ?? null;
+  const topDriver = result.dimensionScores.find((score) => score.topCategory);
   const selectedTone = result.businessImpact < 0 ? 'bad' : result.businessImpact > 0 ? 'good' : undefined;
   const currentPoint = timeSeries?.currentPeriod;
+  const hasVariation = result.validRowCount > 1;
+  const signal = currentPoint?.anomalyScore ?? result.anomalyScore;
   const executiveImpact = currentPoint?.businessImpact ?? result.businessImpact;
   const executiveTone = executiveImpact < 0 ? 'bad' : executiveImpact > 0 ? 'good' : undefined;
   const presentationWorkspace = workspace === 'guided' || workspace === 'public-demo';
@@ -479,7 +481,7 @@ export default function AppShell() {
             <Metric label={currentPoint ? `${currentPoint.label} actual` : 'Selected-scope actual'} value={format(currentPoint?.actual ?? result.actual)} helper={`${humanize(actualKey)} · ${timeSeries?.coverage.validMeasureRows.toLocaleString() ?? result.validRowCount.toLocaleString()} valid rows`} />
             <Metric label={expectedKey ? 'Plan / expected' : 'Rolling typical'} value={format(currentPoint?.expected ?? result.expected)} helper={expectedKey ? humanize(expectedKey) : 'Rolling median baseline'} />
             <Metric label="Current-period impact" value={`${executiveImpact >= 0 ? '+' : ''}${format(executiveImpact)}`} helper={`${currentPoint?.impactDirection ?? result.impactDirection} · ${windowLabel(timeWindow)} scope`} tone={executiveTone} />
-            <Metric label="Analysis health" value={timeSeries ? `${timeSeries.modelHealth.score.toFixed(0)}/100` : plainAnomaly(result.anomalyScore)} helper={timeSeries ? `${humanize(timeSeries.modelHealth.status)} · run ${timeSeries.runId}` : 'Standardized movement strength'} tone={timeSeries?.modelHealth.status === 'healthy' ? undefined : 'warn'} />
+            <Metric label="Analysis health" value={timeSeries ? `${timeSeries.modelHealth.score.toFixed(0)}/100` : hasVariation ? plainAnomaly(result.anomalyScore) : 'Insufficient data'} helper={timeSeries ? `${humanize(timeSeries.modelHealth.status)} · run ${timeSeries.runId}` : 'Standardized movement strength'} tone={timeSeries?.modelHealth.status === 'healthy' ? undefined : 'warn'} />
           </section>
 
           <details className="analysis-context-details">
@@ -504,7 +506,7 @@ export default function AppShell() {
             <Metric label="Actual" value={format(currentPoint?.actual ?? result.actual)} helper={currentPoint?.label ?? windowLabel(timeWindow)} />
             <Metric label="Plan / expected" value={format(currentPoint?.expected ?? result.expected)} helper={expectedKey ? humanize(expectedKey) : 'Rolling median baseline'} />
             <Metric label="Business impact" value={`${executiveImpact >= 0 ? '+' : ''}${format(executiveImpact)}`} helper={currentPoint?.impactDirection ?? result.impactDirection} tone={executiveTone} />
-            <Metric label="Anomaly status" value={plainAnomaly(currentPoint?.anomalyScore ?? result.anomalyScore)} helper={`score ${(currentPoint?.anomalyScore ?? result.anomalyScore).toFixed(2)}`} tone={(currentPoint?.anomalyScore ?? result.anomalyScore) >= 2 ? 'warn' : undefined} />
+            <Metric label="Anomaly status" value={hasVariation ? plainAnomaly(signal) : 'Insufficient data'} helper={hasVariation ? `score ${signal.toFixed(2)}` : 'Too few valid rows'} tone={hasVariation && signal >= 2 ? 'warn' : undefined} />
           </section>
 
           <TimeSeriesCockpit
@@ -527,7 +529,7 @@ export default function AppShell() {
           <section className={`story-banner ${selectedTone ?? ''}`}>
             <div className="story-kicker">DETECTION SUMMARY</div>
             <h2>The business impact is <span>{format(Math.abs(result.businessImpact))}</span> {result.impactDirection} across {windowLabel(timeWindow).toLowerCase()}.</h2>
-            <p>{plainSummary(result.businessImpact, result.variance, result.variancePct, result.anomalyScore, metricPolarity)}</p>
+            <p>{plainSummary(result)}</p>
             {result.warnings.length > 0 && <div className="analysis-warnings">{result.warnings.map((warning) => <span key={warning}>{warning}</span>)}</div>}
           </section>
           <AdvancedStageFooter stage={advancedStage} onStage={setAdvancedStage} />
@@ -611,13 +613,13 @@ export default function AppShell() {
             <aside className="analysis-share-summary">
               <span className="deck-kicker">MANAGEMENT SUMMARY</span>
               <h2>{format(Math.abs(result.businessImpact))} {result.impactDirection}</h2>
-              <p>{plainSummary(result.businessImpact, result.variance, result.variancePct, result.anomalyScore, metricPolarity)}</p>
+              <p>{plainSummary(result)}</p>
               {topDriver?.topCategory && <div><span>Leading driver</span><strong>{humanize(topDriver.dimension)} → {topDriver.topCategory.value}</strong><small>{format(Math.abs(topDriver.topCategory.businessImpact))} {topDriver.topCategory.impactDirection} · {(topDriver.topCategory.support * 100).toFixed(1)}% support</small></div>}
               <button type="button" onClick={() => setPresentationOpen(true)}>Create the slide</button>
             </aside>
           </section>
 
-          <details className="analyst-details"><summary>Analyst evidence and factor audit</summary><section className="technical-strip"><span><strong>{result.validRowCount.toLocaleString()}</strong> valid measure rows</span><span><strong>{result.excludedMeasureRows.toLocaleString()}</strong> excluded measure rows</span><span><strong>{result.dimensionsScanned}</strong> business factors</span><span><strong>{result.anomalyScore.toFixed(2)}</strong> standardized deviation</span><span><strong>{metricPolarity === 'higher_is_better' ? 'Higher' : 'Lower'}</strong> is better</span><span><strong>{windowLabel(timeWindow)}</strong> selected window</span><span><strong>{result.aggregationMethod.replace('_', ' ')}</strong> attribution</span><span><strong>{result.runId}</strong> calculation run</span></section><section className="table-panel"><h2>Factor audit</h2><p>Detailed evidence for every business factor reviewed after excluding time fields and quality-ineligible columns.</p><div className="table-wrap"><table><thead><tr><th>#</th><th>Factor</th><th>Score</th><th>Leading group</th><th>Business impact</th><th>Support</th><th>Impact</th></tr></thead><tbody>{result.dimensionScores.map((dimension, index) => <tr key={dimension.dimension} onClick={() => { setSelectedDimension(dimension.dimension); setExplainView('drivers'); setAdvancedStage('explain'); }}><td>{index + 1}</td><td>{humanize(dimension.dimension)}</td><td>{dimension.score.toFixed(1)}</td><td>{dimension.topCategory?.value}</td><td className={Number(dimension.topCategory?.businessImpact) < 0 ? 'bad' : 'good'}>{format(dimension.topCategory?.businessImpact ?? 0)}</td><td>{dimension.topCategory ? `${(dimension.topCategory.support * 100).toFixed(1)}%` : '—'}</td><td>{(dimension.impact * 100).toFixed(1)}%</td></tr>)}</tbody></table></div></section></details>
+          <details className="analyst-details"><summary>Analyst evidence and factor audit</summary><section className="technical-strip"><span><strong>{result.validRowCount.toLocaleString()}</strong> valid measure rows</span><span><strong>{result.excludedMeasureRows.toLocaleString()}</strong> excluded measure rows</span><span><strong>{result.dimensionsScanned}</strong> business factors</span><span><strong>{hasVariation ? result.anomalyScore.toFixed(2) : '—'}</strong> standardized deviation</span><span><strong>{metricPolarity === 'higher_is_better' ? 'Higher' : 'Lower'}</strong> is better</span><span><strong>{windowLabel(timeWindow)}</strong> selected window</span><span><strong>{result.aggregationMethod.replace('_', ' ')}</strong> attribution</span><span><strong>{result.runId}</strong> calculation run</span></section><section className="table-panel"><h2>Factor audit</h2><p>Detailed evidence for every business factor reviewed after excluding time fields and quality-ineligible columns.</p><div className="table-wrap"><table><thead><tr><th>#</th><th>Factor</th><th>Score</th><th>Leading group</th><th>Business impact</th><th>Support</th><th>Impact</th></tr></thead><tbody>{result.dimensionScores.map((dimension, index) => <tr key={dimension.dimension} onClick={() => { setSelectedDimension(dimension.dimension); setExplainView('drivers'); setAdvancedStage('explain'); }}><td>{index + 1}</td><td>{humanize(dimension.dimension)}</td><td>{dimension.score.toFixed(1)}</td><td>{dimension.topCategory?.value ?? '—'}</td><td className={Number(dimension.topCategory?.businessImpact) < 0 ? 'bad' : 'good'}>{dimension.topCategory ? format(dimension.topCategory.businessImpact) : '—'}</td><td>{dimension.topCategory ? `${(dimension.topCategory.support * 100).toFixed(1)}%` : '—'}</td><td>{(dimension.impact * 100).toFixed(1)}%</td></tr>)}</tbody></table></div></section></details>
           <AdvancedStageFooter stage={advancedStage} onStage={setAdvancedStage} />
         </>}
       </section>
@@ -654,10 +656,12 @@ function plainAnomaly(score: number) {
   return 'Normal range';
 }
 
-function plainSummary(businessImpact: number, rawVariance: number, variancePct: number | null, anomalyScore: number, metricPolarity: MetricPolarity) {
+function plainSummary({ businessImpact, variance: rawVariance, variancePct, anomalyScore, metricPolarity, validRowCount }: InvestigationResult) {
+  if (!validRowCount) return 'No valid rows remain. Broaden the scope or review the selected measures.';
   const direction = businessImpact < 0 ? 'unfavorable' : businessImpact > 0 ? 'favorable' : 'neutral';
   const percentageText = variancePct == null ? '' : ` Raw actual-versus-plan variance is ${rawVariance >= 0 ? 'above' : 'below'} expectation by ${Math.abs(variancePct * 100).toFixed(1)}%.`;
   const polarityText = metricPolarity === 'higher_is_better' ? 'Higher values are configured as better.' : 'Lower values are configured as better, so positive raw variance is unfavorable.';
-  const unusual = anomalyScore >= 2 ? ' The movement stands out from normal row-level variation.' : ' The movement is within a range that can occur through normal row-level variation.';
+  const unusual = validRowCount < 2 ? ' Too few rows to assess variation.'
+    : anomalyScore >= 2 ? ' The movement stands out from normal row-level variation.' : ' The movement is within a range that can occur through normal row-level variation.';
   return `The current drill scope shows ${direction} business impact of ${format(Math.abs(businessImpact))}.${percentageText} ${polarityText}${unusual}`;
 }

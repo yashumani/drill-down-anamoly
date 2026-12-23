@@ -223,7 +223,7 @@ function questionAnswers(options: BuildPresentationSlideOptions): PresentationQu
   const current = timeSeries?.currentPeriod;
   const impact = current?.businessImpact ?? result.businessImpact;
   const direction = impact < 0 ? 'unfavorable' : impact > 0 ? 'favorable' : 'neutral';
-  const top = result.dimensionScores[0]?.topCategory ? result.dimensionScores[0] : null;
+  const top = result.dimensionScores.find((item) => item.topCategory);
   const comparison = expectedKey ? humanize(expectedKey) : 'the rolling historical reference';
   const pace = timeSeries?.runRate
     ? `The current run rate projects ${compact(Math.abs(timeSeries.runRate.projectedBusinessImpact))} ${timeSeries.runRate.impactDirection} business impact at period end.`
@@ -246,7 +246,7 @@ function questionAnswers(options: BuildPresentationSlideOptions): PresentationQu
     { question: 'What is driving the result?', answer: driver },
     {
       question: 'Can the result be trusted?',
-      answer: `Data readiness is ${dataQuality.overallScore.toFixed(0)}/100 with ${dataQuality.blockers} blocker${dataQuality.blockers === 1 ? '' : 's'}. The analytical movement is ${anomalyLabel(result.anomalyScore).toLowerCase()} and the current direction is ${direction}.`,
+      answer: `Data readiness is ${dataQuality.overallScore.toFixed(0)}/100 with ${dataQuality.blockers} blocker${dataQuality.blockers === 1 ? '' : 's'}. ${result.validRowCount < 2 ? 'Too few rows to assess variation.' : `The analytical movement is ${anomalyLabel(result.anomalyScore).toLowerCase()} and the current direction is ${direction}.`}`,
     },
   ];
 }
@@ -259,7 +259,7 @@ export function buildPresentationSlideModel(options: BuildPresentationSlideOptio
   const businessImpact = result.businessImpact;
   const direction = result.impactDirection;
   const variancePct = result.variancePct;
-  const topDrivers = result.dimensionScores.slice(0, 5).map((item, index) => ({
+  const topDrivers = result.dimensionScores.filter((item) => item.topCategory).slice(0, 5).map((item, index) => ({
     rank: index + 1,
     dimension: humanize(item.dimension),
     value: item.topCategory?.value ?? 'No stable category',
@@ -312,7 +312,7 @@ export function buildPresentationSlideModel(options: BuildPresentationSlideOptio
     impactDirection: direction,
     variancePct,
     anomalyScore: result.anomalyScore,
-    anomalyLabel: anomalyLabel(result.anomalyScore),
+    anomalyLabel: result.validRowCount < 2 ? 'Insufficient data' : anomalyLabel(result.anomalyScore),
     analysisHealth: health,
     qualityScore: dataQuality.overallScore,
     rowCount: result.rowCount,
@@ -440,7 +440,7 @@ function renderExecutiveSvg(model: PresentationSlideModel, design: PresentationD
     { label: 'Actual', value: compact(model.actual), note: model.metric },
     { label: 'Plan / expected', value: compact(model.expected), note: model.comparison },
     { label: 'Variance', value: `${model.variance >= 0 ? '+' : '−'}${compact(Math.abs(model.variance))}`, note: `${percentage(model.variancePct)} raw variance` },
-    { label: 'Signal', value: model.anomalyLabel, note: `Score ${model.anomalyScore.toFixed(2)}` },
+    { label: 'Signal', value: model.anomalyLabel, note: model.validRowCount < 2 ? 'Too few rows' : `Score ${model.anomalyScore.toFixed(2)}` },
   ];
   const kpiSvg = cards.map((card, index) => {
     const x = 60 + index * 445;

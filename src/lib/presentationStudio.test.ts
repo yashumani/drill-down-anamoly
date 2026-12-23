@@ -54,6 +54,19 @@ describe('presentation studio', () => {
     expect(JSON.stringify(model)).not.toContain('sourceRows');
   });
 
+  it('withholds unsupported drivers and a one-row anomaly label on the slide', () => {
+    const rows = [{ actual: 296.57, target: 972, region: 'West' }];
+    const session = createDatasetSession({ rows, source: { kind: 'embedded', name: 'Single row' } });
+    const model = buildPresentationSlideModel({
+      result: investigate(rows, ['region'], 'actual', 'target'),
+      timeSeries: null, dataQuality: session.qualityReport, metricDefinition: session.metricDefinition,
+      datasetSession: session, predicates: [], planningLens: 'revenue', actualKey: 'actual', expectedKey: 'target',
+    });
+    expect(model.anomalyLabel).toBe('Insufficient data');
+    expect(model.topDrivers).toEqual([]);
+    expect(defaultPresentationDesign(model).callout).not.toContain('leading supported');
+  });
+
   it('renders PowerPoint-ready 16:9 SVG presets without changing evidence values', () => {
     const { datasetSession, result, timeSeries } = fixture();
     const model = buildPresentationSlideModel({
