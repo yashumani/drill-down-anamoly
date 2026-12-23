@@ -40,7 +40,7 @@ interface OpenWebShellProps {
   onPalette: (palette: PaletteId) => void;
   onNewAnalysis: () => void;
   onOpenPresentation: () => void;
-  onUploadFile: (file: File | undefined) => void | Promise<void>;
+  onUploadFile: (file: File | undefined) => Promise<boolean>;
   children: ReactNode;
 }
 

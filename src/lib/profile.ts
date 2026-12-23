@@ -24,8 +24,16 @@ function isDate(value: unknown) {
   return year >= 1900 && year <= 2200;
 }
 
-function identifierName(name: string) {
-  return /(^id$|(^|_)(id|identifier|record.?id|transaction.?id|customer.?id|account.?id)($|_)|Id$)/i.test(name);
+// Date.parse accepts some labels like R-32 as years. Record keys are never periods.
+export function isRecordKey(name: string) {
+  return /^(id|identifier|record.?id|transaction.?id|customer.?id|account.?id)$/i.test(name);
+}
+
+export function isIdentifierCandidate(name: string, numeric: boolean, uniquenessRate: number, highCardinality: boolean) {
+  // Monetary values can be unique to the cent, even across thousands of transactions.
+  if (numeric && /^(actual|target|plan|budget|forecast|business_target|prior_year)$/i.test(name)) return false;
+  return /(^id$|(^|_)(id|identifier|record.?id|transaction.?id|customer.?id|account.?id)($|_)|Id$)/i.test(name)
+    || (uniquenessRate >= 0.98 && highCardinality);
 }
 
 export function profileFields(rows: DataRow[]): FieldProfile[] {
@@ -46,7 +54,8 @@ export function profileFields(rows: DataRow[]): FieldProfile[] {
     const uniquenessRate = distinctCount / Math.max(values.length, 1);
 
     let kind: FieldProfile['kind'] = 'categorical';
-    if (identifierName(name) || (values.length > 20 && uniquenessRate >= 0.98 && distinctCount > Math.max(80, rows.length * 0.2))) kind = 'identifier';
+    const highCardinality = distinctCount > Math.max(80, rows.length * 0.2);
+    if (isIdentifierCandidate(name, numericRate >= 0.95, uniquenessRate, highCardinality)) kind = 'identifier';
     else if (values.length && numericRate >= 0.95) kind = 'numeric';
     else if (values.length && booleanRate >= 0.95) kind = 'boolean';
     else if (values.length && dateRate >= 0.9) kind = 'date';
