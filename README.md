@@ -2,7 +2,7 @@
 
 An evidence-first FP&A workspace for Actual-versus-Plan analysis, finance time intelligence, multidimensional driver attribution, hierarchy exploration, data-readiness checks, a multi-million-row public demonstration, grounded conversational analytics, and deterministic presentation output.
 
-Live application: `https://yashumani.github.io/drill-down-anamoly/`
+Live application: `https://yashumani.github.io/fpa-variance-copilot/`
 
 ## Interface and user journey
 
@@ -173,7 +173,7 @@ Validation:
 
 ```bash
 npm test
-npm run build -- --base=/drill-down-anamoly/
+npm run build -- --base=/fpa-variance-copilot/
 npm run check:bundle
 ```
 
