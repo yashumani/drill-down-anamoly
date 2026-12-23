@@ -55,7 +55,7 @@ jobs:
         run: npm test
 
       - name: Build production application
-        run: npm run build -- --base=/drill-down-anamoly/
+        run: npm run build -- --base=/fpa-variance-copilot/
 
       - name: Enforce production bundle budget
         run: npm run check:bundle

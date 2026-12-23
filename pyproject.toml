@@ -15,7 +15,7 @@ classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Pytho
 reporting-assurance = "reporting_assurance.cli:main"
 
 [project.urls]
-Repository = "https://github.com/yashumani/drill-down-anamoly"
+Repository = "https://github.com/yashumani/fpa-variance-copilot"
 
 [tool.setuptools.packages.find]
 where = ["python/src"]

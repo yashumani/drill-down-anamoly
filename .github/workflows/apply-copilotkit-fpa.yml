@@ -101,7 +101,7 @@ jobs:
           npm install --prefix services/copilotkit-runtime --no-audit --no-fund
           npm run typecheck --prefix services/copilotkit-runtime
           npm test
-          npm run build -- --base=/drill-down-anamoly/
+          npm run build -- --base=/fpa-variance-copilot/
           npm run check:bundle
 
       - name: Commit validated integration and remove one-use workflow
