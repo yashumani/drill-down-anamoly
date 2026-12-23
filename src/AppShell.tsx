@@ -211,6 +211,7 @@ export default function AppShell() {
         ? defaults.expectedKey
         : nextQuality.measureCandidates.find((name) => name !== candidateActual) ?? '';
     const candidateTime = detectTimeFields(nextRows)[0];
+    setError('');
     setRows(nextRows);
     setContractReport(metadata?.contractReport);
     setDatasetSource(metadata?.source ?? { kind: 'unknown', name: defaults.datasetLabel });
@@ -284,7 +285,7 @@ export default function AppShell() {
   }
 
   async function loadFile(file: File | undefined) {
-    if (!file) return;
+    if (!file) return false;
     try {
       setError('');
       const parsed = await parseDataFileWithMetadata(file);
@@ -300,8 +301,10 @@ export default function AppShell() {
         source: { kind: 'upload', name: file.name, fileName: file.name },
       });
       setWorkspace(nextSession.qualityReport.analysisReady ? 'guided' : 'quality');
+      return true;
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : String(loadError));
+      return false;
     }
   }
 

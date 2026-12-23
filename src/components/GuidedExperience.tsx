@@ -36,7 +36,7 @@ interface Props {
   onMetricPolarity: (value: MetricPolarity) => void;
   onTimeWindow: (value: TimeWindow) => void;
   onLoadSample: () => void;
-  onUploadFile: (file: File | undefined) => void | Promise<void>;
+  onUploadFile: (file: File | undefined) => Promise<boolean>;
   onOpenAdvanced: (dimension?: string) => void;
   onOpenPublic: () => void;
   onOpenQuality: () => void;
@@ -183,8 +183,7 @@ export function GuidedExperience({
 
   async function uploadAndContinue(file: File | undefined) {
     if (!file) return;
-    await onUploadFile(file);
-    goTo('question');
+    if (await onUploadFile(file)) goTo('question');
   }
 
   const sourceSlide = <section className="deck-page deck-source-page" aria-labelledby="deck-source-title">
