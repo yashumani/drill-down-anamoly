@@ -1,3 +1,4 @@
+import { isRecordKey } from './profile';
 import { applyPredicates } from './anomaly';
 import type { DataRow, ImpactDirection, MetricPolarity, Predicate } from '../types';
 
@@ -266,6 +267,7 @@ export function detectTimeFields(rows: DataRow[]): TimeFieldCandidate[] {
   const fields = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const sample = rows.slice(0, 5000);
   return fields.flatMap((field) => {
+    if (isRecordKey(field)) return [];
     const present = sample.map((row) => row[field]).filter((value) => !isMissing(value));
     if (!present.length) return [];
     const parsed = present.map(parseTimeValue).filter((value): value is ParsedTime => value !== null);

@@ -43,6 +43,19 @@ describe('dataset session', () => {
     expect(qualityReport.identifierCandidates.sort()).toEqual(ids);
   });
 
+  it('does not treat hyphenated record IDs as partial dates', () => {
+    const rows = Array.from({ length: 60 }, (_, i) => ({
+      record_id: 'R-' + i, month: '2026-0' + (1 + Math.floor(i / 10)),
+      actual: i + 110, target: i + 100, region: i % 2 ? 'West' : 'East', channel: i % 3 ? 'Web' : 'Store',
+    }));
+    const { qualityReport, timeCandidates } = createDatasetSession({
+      rows, source: { kind: 'upload', name: 'synthetic.csv' },
+    });
+    expect(qualityReport.analysisReady).toBe(true);
+    expect(qualityReport.columns.find((column) => column.name === 'record_id')?.date).toBeUndefined();
+    expect(timeCandidates.map((item) => item.field)).toEqual(['month']);
+  });
+
   it('preserves finance contract evidence and deterministic content identity', () => {
     const raw: DataRow[] = [{
       period_date: '2025-01-31',

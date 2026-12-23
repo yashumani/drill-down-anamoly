@@ -24,6 +24,11 @@ function isDate(value: unknown) {
   return year >= 1900 && year <= 2200;
 }
 
+// Date.parse accepts some labels like R-32 as years. Record keys are never periods.
+export function isRecordKey(name: string) {
+  return /^(id|identifier|record.?id|transaction.?id|customer.?id|account.?id)$/i.test(name);
+}
+
 export function isIdentifierCandidate(name: string, numeric: boolean, uniquenessRate: number, highCardinality: boolean) {
   // Monetary values can be unique to the cent, even across thousands of transactions.
   if (numeric && /^(actual|target|plan|budget|forecast|business_target|prior_year)$/i.test(name)) return false;

@@ -1,4 +1,4 @@
-import { isIdentifierCandidate } from './profile';
+import { isIdentifierCandidate, isRecordKey } from './profile';
 import type { DataRow, FieldProfile } from '../types';
 
 export type QualitySeverity = 'critical' | 'warning' | 'info';
@@ -264,7 +264,7 @@ function profileColumn(rows: DataRow[], name: string, options: DataQualityOption
     if (numericStats.outlierRate >= thresholds.outlierWarningRate) columnIssues.push(issue({ dimension: 'distribution', severity: extremeOutlierCount ? 'warning' : 'info', title: 'Potential numeric outliers', description: `${outlierCount.toLocaleString()} values fall outside the 1.5×IQR range.`, recommendation: 'Validate genuine extremes, unit errors, and data-entry problems before modeling.', column: name, affectedRows: outlierCount, affectedRate: numericStats.outlierRate }));
   }
 
-  const parsedDates = present.map(parseDate);
+  const parsedDates = isRecordKey(name) ? [] : present.map(parseDate);
   const validDates = parsedDates.filter((value): value is Date => value !== null);
   let dateStats: DateQualityStats | undefined;
   if (validDates.length / Math.max(nonNullCount, 1) >= 0.5 && validDates.length) {
