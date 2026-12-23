@@ -1,3 +1,4 @@
+import { isIdentifierCandidate } from './profile';
 import type { DataRow, FieldProfile } from '../types';
 
 export type QualitySeverity = 'critical' | 'warning' | 'info';
@@ -166,7 +167,6 @@ function clamp(value: number) { return Math.max(0, Math.min(100, value)); }
 function status(score: number): QualityStatus { return score >= 95 ? 'excellent' : score >= 85 ? 'good' : score >= 70 ? 'watch' : 'poor'; }
 function dimensionStatus(score: number | null): QualityDimensionResult['status'] { return score === null ? 'not-configured' : score >= 90 ? 'pass' : score >= 70 ? 'warning' : 'critical'; }
 function normalized(value: string) { return value.trim().replace(/\s+/g, ' ').toLowerCase(); }
-function identifierName(name: string) { return /(^id$|(^|_)(id|identifier|record.?id|transaction.?id|customer.?id|account.?id)($|_)|Id$)/i.test(name); }
 function issue(input: Omit<QualityIssue, 'id'>): QualityIssue { return { ...input, id: `${input.dimension}:${input.column ?? 'dataset'}:${input.title}` }; }
 function canonicalRow(row: DataRow, columns: string[]) { return columns.map((column) => `${column}=${isMissing(row[column]) ? '∅' : `${typeof row[column]}:${String(row[column])}`}`).join('|'); }
 
@@ -279,7 +279,7 @@ function profileColumn(rows: DataRow[], name: string, options: DataQualityOption
   const constant = distinctCount <= 1 && nonNullCount > 0;
   const nearConstant = !constant && (topValues[0]?.share ?? 0) >= 0.98;
   const highCardinality = distinctCount > Math.max(80, rowCount * 0.2);
-  const identifierCandidate = identifierName(name) || (uniquenessRate >= 0.98 && highCardinality);
+  const identifierCandidate = isIdentifierCandidate(name, inferredKind === 'numeric', uniquenessRate, highCardinality);
   const reasons = sensitiveReasons(name, values);
   const potentialSensitive = reasons.length > 0;
   if (constant) columnIssues.push(issue({ dimension: 'distribution', severity: 'info', title: 'Constant column', description: 'Only one non-missing value is present.', recommendation: 'Exclude it from anomaly scans unless needed for lineage.', column: name }));
